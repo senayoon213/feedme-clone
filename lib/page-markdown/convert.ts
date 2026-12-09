@@ -12,6 +12,8 @@ export type ConvertResult = {
   author: string;
   content: string;
   host: string;
+  /** 리다이렉트를 따라간 뒤의 최종 주소 */
+  url: string;
 };
 
 /** 리다이렉트 매 단계마다 주소를 다시 검증하며 HTML을 가져온다. */
@@ -68,5 +70,6 @@ export async function convertPage(input: string): Promise<ConvertResult> {
     author: (result.author ?? "").trim(),
     content,
     host: url.hostname,
+    url: url.toString(),
   };
 }

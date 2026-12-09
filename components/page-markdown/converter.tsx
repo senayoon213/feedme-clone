@@ -1,38 +1,34 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDownIcon, TriangleAlertIcon, XIcon } from "lucide-react";
-import ReactMarkdown from "react-markdown";
 
+import { ResultCard, type ConvertedPage } from "@/components/page-markdown/result-card";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { buildFileName, buildMarkdown, planOpen, type LlmService } from "@/lib/page-markdown/export";
 
-type Page = { title: string; author: string; content: string; host: string };
+export type ConvertedResult = ConvertedPage & { url: string };
 
 const PRESETS = ["요약해줘", "한국어로 번역해줘", "쉽게 설명해줘"];
 
-export function Converter() {
+/** resultActions: 변환 결과 카드에 붙일 action을 상위에서 조합해 넘긴다. */
+export function Converter({ resultActions }: { resultActions?: (result: ConvertedResult) => ReactNode }) {
   const [url, setUrl] = useState("");
   const [loading, setLoading] = useState(false);
-  const [page, setPage] = useState<Page | null>(null);
+  const [page, setPage] = useState<ConvertedResult | null>(null);
   const [error, setError] = useState("");
   const [promptOpen, setPromptOpen] = useState(false);
   const [prompt, setPrompt] = useState("");
-  const [notice, setNotice] = useState("");
-
-  const markdown = page ? buildMarkdown(page) : "";
 
   function clearAll() {
     setUrl("");
     setPage(null);
     setError("");
-    setNotice("");
     setPrompt("");
     setPromptOpen(false);
   }
@@ -42,7 +38,6 @@ export function Converter() {
     setLoading(true);
     setPage(null);
     setError("");
-    setNotice("");
     try {
       const res = await fetch("/api/convert", {
         method: "POST",
@@ -57,46 +52,6 @@ export function Converter() {
     } finally {
       setLoading(false);
     }
-  }
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(markdown);
-      setNotice("Markdown을 클립보드에 복사했습니다.");
-    } catch {
-      setNotice("클립보드에 복사하지 못했습니다. 브라우저 권한을 확인해 주세요.");
-    }
-  }
-
-  function download() {
-    if (!page) return;
-    const name = buildFileName(page.title, page.host);
-    const href = URL.createObjectURL(new Blob([markdown], { type: "text/markdown;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = href;
-    a.download = name;
-    a.click();
-    URL.revokeObjectURL(href);
-    setNotice(`${name} 파일을 내려받습니다.`);
-  }
-
-  async function openIn(service: LlmService) {
-    const plan = planOpen(service, markdown, prompt);
-    if (plan.kind === "prefill") {
-      window.open(plan.url, "_blank", "noopener,noreferrer");
-      setNotice(`${service}를 새 탭으로 엽니다.`);
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(plan.text);
-      setNotice(
-        `본문이 길어 ${service} 주소에 담을 수 없습니다. 프롬프트와 본문 전체를 클립보드에 복사했으니, 열린 창에 붙여넣기(Ctrl/Cmd+V) 해 주세요.`,
-      );
-    } catch {
-      setNotice("클립보드에 복사하지 못해 열 수 없습니다. 복사하기 버튼으로 직접 복사한 뒤 붙여넣어 주세요.");
-      return;
-    }
-    window.open(plan.url, "_blank", "noopener,noreferrer");
   }
 
   return (
@@ -188,50 +143,7 @@ export function Converter() {
         </Alert>
       )}
 
-      {page && (
-        <Card>
-          <CardHeader className="border-b">
-            <CardTitle className="text-xl leading-snug">{page.title || page.host}</CardTitle>
-            <p className="flex flex-wrap gap-x-2 text-sm text-muted-foreground">
-              {page.author && <span>저자 {page.author}</span>}
-              {page.author && <span>·</span>}
-              <span>{page.host}</span>
-            </p>
-          </CardHeader>
-          <CardContent>
-            <div className="markdown-body max-h-96 overflow-auto text-[15px] leading-7" data-testid="rendered-markdown">
-              <ReactMarkdown>{page.content}</ReactMarkdown>
-            </div>
-          </CardContent>
-          <CardFooter className="flex-col items-stretch gap-2.5 border-t">
-            <div className="flex flex-wrap gap-2">
-              <Button variant="outline" size="sm" onClick={copy}>
-                복사하기
-              </Button>
-              <Button variant="outline" size="sm" onClick={download}>
-                .md 다운로드
-              </Button>
-            </div>
-            <div className="h-px bg-border" />
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" onClick={() => openIn("ChatGPT")}>
-                ChatGPT로 열기
-              </Button>
-              <Button size="sm" onClick={() => openIn("Claude")}>
-                Claude로 열기
-              </Button>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              선택한 프롬프트는 LLM으로 열 때만 본문 앞에 붙습니다. 복사·다운로드에는 붙지 않습니다.
-            </p>
-            {notice && (
-              <Alert role="status">
-                <AlertDescription>{notice}</AlertDescription>
-              </Alert>
-            )}
-          </CardFooter>
-        </Card>
-      )}
+      {page && <ResultCard page={page} prompt={prompt} showPromptHint actions={resultActions?.(page)} />}
     </div>
   );
 }

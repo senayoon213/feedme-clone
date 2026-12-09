@@ -22,6 +22,9 @@ export async function AuthNav() {
       <span className="hidden max-w-48 truncate text-sm text-muted-foreground sm:inline">
         {data.claims.email}
       </span>
+      <Link href="/saved" className={buttonVariants({ variant: "ghost" })}>
+        저장한 글
+      </Link>
       <Link href="/settings" className={buttonVariants({ variant: "ghost" })}>
         설정
       </Link>
