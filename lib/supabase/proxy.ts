@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-/** 세션 쿠키를 갱신하고, 로그인 없이 /settings에 오면 로그인 화면으로 보낸다. */
+import { isProtectedPath } from "@/lib/auth/protected-path";
+
+/** 세션 쿠키를 갱신하고, 로그인 없이 보호된 화면(/settings, /saved)에 오면 로그인 화면으로 보낸다. */
 export async function updateSession(request: NextRequest) {
   let supabaseResponse = NextResponse.next({ request });
 
@@ -28,7 +30,7 @@ export async function updateSession(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
 
   const { pathname } = request.nextUrl;
-  if (!data?.claims && (pathname === "/settings" || pathname.startsWith("/settings/"))) {
+  if (!data?.claims && isProtectedPath(pathname)) {
     const url = request.nextUrl.clone();
     url.pathname = "/auth/login";
     url.search = `?next=${encodeURIComponent(pathname)}`;
