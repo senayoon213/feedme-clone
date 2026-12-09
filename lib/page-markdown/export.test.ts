@@ -11,7 +11,7 @@ test("저자가 있을 때만 저자 줄을 넣는다", () => {
 
 test("파일 이름은 제목에서 만들고 없으면 도메인을 쓴다", () => {
   expect(buildFileName('a/b: c?', "a.com")).toBe("ab-c.md");
-  expect(buildFileName("a\b", "a.com")).toBe("ab.md");
+  expect(buildFileName("a\\b","a.com")).toBe("ab.md");
   expect(buildFileName("", "a.com")).toBe("a.com.md");
 });
 
