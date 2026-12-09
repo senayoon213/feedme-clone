@@ -14,7 +14,7 @@ export function buildMarkdown(page: {
 /** 제목을 파일명에 쓸 수 있게 정리한다. 제목이 없으면 도메인을 쓴다. */
 export function buildFileName(title: string, host: string): string {
   const cleaned = title
-    .replace(/[\/:*?"<>|\u0000-\u001f]/g, "")
+    .replace(/[\\/:*?"<>|\u0000-\u001f]/g, "")
     .replace(/\s+/g, "-")
     .slice(0, 80)
     .replace(/^[-.]+|[-.]+$/g, "");

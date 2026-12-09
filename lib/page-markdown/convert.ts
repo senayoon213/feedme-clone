@@ -34,7 +34,13 @@ async function fetchHtml(startUrl: string): Promise<{ html: string; url: URL }> 
     if (res.status >= 300 && res.status < 400) {
       const location = res.headers.get("location");
       if (!location) throw new ConvertError("fetch_failed");
-      url = await assertPublicHttpUrl(new URL(location, url).toString());
+      let next: string;
+      try {
+        next = new URL(location, url).toString();
+      } catch {
+        throw new ConvertError("fetch_failed");
+      }
+      url = await assertPublicHttpUrl(next);
       continue;
     }
     const type = res.headers.get("content-type") ?? "";
