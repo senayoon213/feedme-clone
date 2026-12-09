@@ -1,0 +1,13 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  "project_id": "feedme-clone",
+  // 호스티드 프로젝트에 푸시할 인증 설정만 선언한다. 선언하지 않은 값은 그대로 둔다.
+  "auth": {
+    "site_url": "http://localhost:3000",
+    "additional_redirect_urls": ["http://localhost:3000/**"],
+    "email": {
+      // 강의용 기본값. 켜면 확인 메일 콜백 라우트를 함께 구성해야 한다.
+      "enable_confirmations": false
+    }
+  }
+}
